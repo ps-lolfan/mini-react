@@ -1,14 +1,49 @@
 import { createElement } from './core/createElement'
+import { render } from './core/render'
 
-// Let's manually call createElement
-// exactly how TypeScript will call it when we write JSX
+// Build our Virtual DOM tree
+const app = createElement(
+  'div',
+  { className: 'app', id: 'main' },
 
-const element = createElement(
-  'div', // type
-  { id: 'app' }, // props
-  createElement('h1', null, 'Hello from Mini React!'),
-  createElement('p', null, 'We built this ourselves')
+  // Header
+  createElement('h1', { style: { color: '#2563eb' } }, 'Mini React ⚛️'),
+
+  // Paragraph
+  createElement(
+    'p',
+    { style: { fontSize: '18px' } },
+    'Built from scratch - no React, no magic!'
+  ),
+
+  // Button with click event
+  createElement(
+    'button',
+    {
+      className: 'btn',
+      onClick: () => alert('onClick works! 🎉'),
+      style: {
+        padding: '8px 16px',
+        backgroundColor: '#2563eb',
+        color: 'white',
+        border: 'none',
+        borderRadius: '4px',
+        cursor: 'pointer',
+      },
+    },
+    'Click me!'
+  ),
+
+  // Nested structure
+  createElement(
+    'ul',
+    null,
+    createElement('li', null, '✅ createElement works'),
+    createElement('li', null, '✅ render works'),
+    createElement('li', null, '⏳ diffing coming next...')
+  )
 )
 
-// Let's see what our Virtual DOM looks like
-console.log(JSON.stringify(element, null, 2))
+// Render to real DOM - just like ReactDOM.render()
+const root = document.getElementById('root')!
+render(app, root)

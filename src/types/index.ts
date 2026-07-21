@@ -7,6 +7,7 @@ export type ElementType = string | Function
 export interface VNode {
   type: ElementType // 'div', 'span', or a component function
   props: Props // { className: 'app', onClick: fn, children: [...] }
+  dom?: HTMLElement | Text
 }
 
 export type Props = {
