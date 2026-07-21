@@ -1,37 +1,32 @@
-import { VNode, VNodeChild, Props } from '../types'
+import { VNode, VNodeChild, Props, ComponentFunction } from '../types'
 
 // ─────────────────────────────────────────────
-// STEP 1: Handle props (className, events, etc)
+// Mount props to real DOM element
 // ─────────────────────────────────────────────
-
 function mountProps(dom: HTMLElement, props: Props): void {
   Object.entries(props).forEach(([key, value]) => {
-    // Skip children - we handle them separately
     if (key === 'children') return
 
-    // Event listeners: onClick → addEventListener('click')
-    // React uses onClick, onMouseEnter etc
-    // We detect them by checking if key starts with 'on'
+    // Event listeners
     if (key.startsWith('on') && typeof value === 'function') {
-      const eventName = key.slice(2).toLowerCase() // onClick → click
+      const eventName = key.slice(2).toLowerCase()
       dom.addEventListener(eventName, value as EventListener)
       return
     }
 
-    // className → class (HTML attribute name is 'class')
+    // className → class
     if (key === 'className') {
       dom.setAttribute('class', value as string)
       return
     }
 
-    // htmlFor → for (used in <label htmlFor="input">)
+    // htmlFor → for
     if (key === 'htmlFor') {
       dom.setAttribute('for', value as string)
       return
     }
 
-    // style object → inline styles
-    // React: style={{ color: 'red', fontSize: '16px' }}
+    // style object
     if (key === 'style' && typeof value === 'object') {
       Object.entries(value as Record<string, string>).forEach(
         ([styleProp, styleValue]) => {
@@ -42,68 +37,79 @@ function mountProps(dom: HTMLElement, props: Props): void {
       return
     }
 
-    // Everything else: id, href, src, type, placeholder etc
-    // Set directly as attribute
     dom.setAttribute(key, value as string)
   })
 }
 
 // ─────────────────────────────────────────────
-// STEP 2: Convert a single VNode → real DOM node
+// THIS is the big update today
+// Now handles both HTML tags AND components
 // ─────────────────────────────────────────────
-
-function createDOMNode(vnode: VNodeChild): HTMLElement | Text {
-  // Handle text and numbers
-  // <p>Hello</p> → children = ['Hello']
-  // 'Hello' is a string, not a VNode
+export function createDOMNode(vnode: VNodeChild): HTMLElement | Text {
+  // Text nodes
   if (typeof vnode === 'string' || typeof vnode === 'number') {
     return document.createTextNode(String(vnode))
   }
 
-  // Safety check - should not happen but TypeScript wants it
+  // Safety check
   if (!vnode || typeof vnode !== 'object') {
     return document.createTextNode('')
   }
 
-  // Create real DOM element
-  // vnode.type = 'div' → document.createElement('div')
+  // ─────────────────────────────────────────
+  // NEW: Functional component handling
+  // If type is a function → it's a component
+  //
+  // const Button = (props) => createElement('button', ...)
+  // createElement(Button, { color: 'blue' }, 'Click')
+  // vnode = { type: Button, props: { color: 'blue' } }
+  //
+  // We CALL the function with props
+  // It RETURNS a VNode (another element)
+  // We render THAT VNode recursively
+  // ─────────────────────────────────────────
+  if (typeof vnode.type === 'function') {
+    // Call component function with its props
+    // This is exactly what React does internally!
+    const componentFn = vnode.type as ComponentFunction
+    const renderedVNode = componentFn(vnode.props)
+
+    // Recursively create DOM from what component returned
+    const dom = createDOMNode(renderedVNode)
+
+    // Save DOM reference back to original vnode
+    vnode.dom = dom as HTMLElement
+
+    return dom
+  }
+
+  // ─────────────────────────────────────────
+  // HTML element handling (same as before)
+  // ─────────────────────────────────────────
   const dom = document.createElement(vnode.type as string)
 
-  // Apply props to DOM element
   mountProps(dom, vnode.props)
 
-  // Recursively create and append children
-  // This is where the tree gets built depth-first
   const children = vnode.props.children ?? []
   children.forEach((child) => {
-    if (child === null || child === undefined) return
+    if (child === null || child === undefined || child === false) return
     const childDOM = createDOMNode(child)
     dom.appendChild(childDOM)
   })
 
-  // Save reference to real DOM node on VNode
-  // We'll need this later for diffing
   vnode.dom = dom
 
   return dom
 }
 
 // ─────────────────────────────────────────────
-// STEP 3: Main render function
-// This is what users will call - just like ReactDOM.render()
+// render() stays the same
 // ─────────────────────────────────────────────
-
 export function render(vnode: VNode, container: HTMLElement): void {
-  // Clear container first
   container.innerHTML = ''
-
-  // Convert VNode tree to real DOM
   const dom = createDOMNode(vnode)
-
-  // Mount to real DOM
   container.appendChild(dom)
 
-  console.log('Mini React rendered successfully!')
+  console.log('✅ Mini React rendered successfully!')
   console.log('VNode tree:', vnode)
-  console.log('Real DOM:', dom)
 }

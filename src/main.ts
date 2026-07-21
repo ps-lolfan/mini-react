@@ -1,49 +1,95 @@
 import { createElement } from './core/createElement'
 import { render } from './core/render'
+import { Props } from './types'
 
-// Build our Virtual DOM tree
-const app = createElement(
-  'div',
-  { className: 'app', id: 'main' },
+// ─────────────────────────────────────────────
+// Functional Components!
+// Just functions that take props and return VNodes
+// Exactly like React components
+// ─────────────────────────────────────────────
 
-  // Header
-  createElement('h1', { style: { color: '#2563eb' } }, 'Mini React ⚛️'),
-
-  // Paragraph
+// Simple component - no props
+const Header = () =>
   createElement(
-    'p',
-    { style: { fontSize: '18px' } },
-    'Built from scratch - no React, no magic!'
-  ),
+    'header',
+    { style: { borderBottom: '2px solid #2563eb', paddingBottom: '16px' } },
+    createElement('h1', { style: { color: '#2563eb' } }, 'Mini React ⚛️'),
+    createElement('p', null, 'Built from scratch - Day 3')
+  )
 
-  // Button with click event
+// Component with props
+// Notice: props.children, props.color etc
+const Button = (props: Props) =>
   createElement(
     'button',
     {
-      className: 'btn',
-      onClick: () => alert('onClick works! 🎉'),
+      onClick: props.onClick,
       style: {
         padding: '8px 16px',
-        backgroundColor: '#2563eb',
+        backgroundColor: (props.color as string) ?? '#2563eb',
         color: 'white',
         border: 'none',
         borderRadius: '4px',
         cursor: 'pointer',
+        marginRight: '8px',
       },
     },
-    'Click me!'
-  ),
+    // props.children works just like React!
+    ...(props.children ?? [])
+  )
 
-  // Nested structure
+// Component with props - list item
+const ListItem = (props: Props) =>
+  createElement('li', { style: { marginBottom: '8px' } }, props.label as string)
+
+// Component that uses other components
+// This is COMPOSITION - components inside components
+const FeatureList = () =>
   createElement(
     'ul',
-    null,
-    createElement('li', null, '✅ createElement works'),
-    createElement('li', null, '✅ render works'),
-    createElement('li', null, '⏳ diffing coming next...')
+    { style: { marginTop: '16px' } },
+    createElement(ListItem, { label: '✅ createElement works' }),
+    createElement(ListItem, { label: '✅ render works' }),
+    createElement(ListItem, { label: '✅ functional components work' }),
+    createElement(ListItem, { label: '⏳ useState coming next...' })
   )
-)
 
-// Render to real DOM - just like ReactDOM.render()
+// Root App component - composes everything together
+const App = () =>
+  createElement(
+    'div',
+    { className: 'app', style: { fontFamily: 'sans-serif', padding: '24px' } },
+
+    // Using Header component
+    createElement(Header, null),
+
+    // Using Button component with props
+    createElement(
+      'div',
+      { style: { marginTop: '24px' } },
+      createElement(
+        Button,
+        { color: '#2563eb', onClick: () => alert('Primary clicked! 🎉') },
+        'Primary Button'
+      ),
+      createElement(
+        Button,
+        { color: '#16a34a', onClick: () => alert('Success clicked! 🎉') },
+        'Success Button'
+      ),
+      createElement(
+        Button,
+        { color: '#dc2626', onClick: () => alert('Danger clicked! 🎉') },
+        'Danger Button'
+      )
+    ),
+
+    // Using FeatureList component
+    createElement(FeatureList, null)
+  )
+
+// Render root App component
+// Notice: we pass App component itself, not App()
+// Our render() will CALL it internally
 const root = document.getElementById('root')!
-render(app, root)
+render(createElement(App, null), root)
