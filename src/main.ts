@@ -1,95 +1,167 @@
 import { createElement } from './core/createElement'
 import { render } from './core/render'
+import { useState } from './hooks/useState'
 import { Props } from './types'
 
-// ─────────────────────────────────────────────
-// Functional Components!
-// Just functions that take props and return VNodes
-// Exactly like React components
-// ─────────────────────────────────────────────
+// ─────────────────────────────────────────
+// basic counter - simplest useState demo
+// ─────────────────────────────────────────
+const Counter = () => {
+  const [count, setCount] = useState(0)
 
-// Simple component - no props
-const Header = () =>
-  createElement(
-    'header',
-    { style: { borderBottom: '2px solid #2563eb', paddingBottom: '16px' } },
-    createElement('h1', { style: { color: '#2563eb' } }, 'Mini React ⚛️'),
-    createElement('p', null, 'Built from scratch - Day 3')
-  )
-
-// Component with props
-// Notice: props.children, props.color etc
-const Button = (props: Props) =>
-  createElement(
-    'button',
+  return createElement(
+    'div',
     {
-      onClick: props.onClick,
       style: {
-        padding: '8px 16px',
-        backgroundColor: (props.color as string) ?? '#2563eb',
-        color: 'white',
-        border: 'none',
-        borderRadius: '4px',
-        cursor: 'pointer',
-        marginRight: '8px',
+        padding: '24px',
+        borderBottom: '1px solid #e5e7eb',
       },
     },
-    // props.children works just like React!
-    ...(props.children ?? [])
+    createElement('h2', { style: { marginBottom: '12px' } }, 'Counter'),
+    createElement(
+      'p',
+      { style: { fontSize: '48px', fontWeight: 'bold', color: '#2563eb' } },
+      String(count)
+    ),
+    createElement(
+      'div',
+      { style: { display: 'flex', gap: '8px', marginTop: '12px' } },
+      createElement(
+        'button',
+        {
+          onClick: () => setCount(count - 1),
+          style: {
+            padding: '8px 20px',
+            fontSize: '20px',
+            cursor: 'pointer',
+            borderRadius: '4px',
+            border: '1px solid #e5e7eb',
+          },
+        },
+        '-'
+      ),
+      createElement(
+        'button',
+        {
+          onClick: () => setCount(count + 1),
+          style: {
+            padding: '8px 20px',
+            fontSize: '20px',
+            cursor: 'pointer',
+            borderRadius: '4px',
+            border: '1px solid #e5e7eb',
+          },
+        },
+        '+'
+      ),
+      createElement(
+        'button',
+        {
+          onClick: () => setCount(0),
+          style: {
+            padding: '8px 20px',
+            fontSize: '14px',
+            cursor: 'pointer',
+            borderRadius: '4px',
+            border: '1px solid #e5e7eb',
+            color: '#dc2626',
+          },
+        },
+        'reset'
+      )
+    )
   )
+}
 
-// Component with props - list item
-const ListItem = (props: Props) =>
-  createElement('li', { style: { marginBottom: '8px' } }, props.label as string)
+// ─────────────────────────────────────────
+// toggle - boolean state
+// ─────────────────────────────────────────
+const Toggle = () => {
+  const [isOn, setIsOn] = useState(false)
 
-// Component that uses other components
-// This is COMPOSITION - components inside components
-const FeatureList = () =>
-  createElement(
-    'ul',
-    { style: { marginTop: '16px' } },
-    createElement(ListItem, { label: '✅ createElement works' }),
-    createElement(ListItem, { label: '✅ render works' }),
-    createElement(ListItem, { label: '✅ functional components work' }),
-    createElement(ListItem, { label: '⏳ useState coming next...' })
+  return createElement(
+    'div',
+    { style: { padding: '24px', borderBottom: '1px solid #e5e7eb' } },
+    createElement('h2', { style: { marginBottom: '12px' } }, 'Toggle'),
+    createElement(
+      'button',
+      {
+        onClick: () => setIsOn(!isOn),
+        style: {
+          padding: '10px 24px',
+          backgroundColor: isOn ? '#16a34a' : '#dc2626',
+          color: 'white',
+          border: 'none',
+          borderRadius: '4px',
+          cursor: 'pointer',
+          fontSize: '16px',
+          transition: 'background-color 0.2s',
+        },
+      },
+      isOn ? 'ON' : 'OFF'
+    )
   )
+}
 
-// Root App component - composes everything together
+// ─────────────────────────────────────────
+// input - string state
+// ─────────────────────────────────────────
+const NameInput = () => {
+  const [name, setName] = useState('')
+
+  return createElement(
+    'div',
+    { style: { padding: '24px' } },
+    createElement('h2', { style: { marginBottom: '12px' } }, 'Input State'),
+    createElement('input', {
+      type: 'text',
+      placeholder: 'Type your name...',
+      onInput: (e: Event) => setName((e.target as HTMLInputElement).value),
+      style: {
+        padding: '8px 12px',
+        fontSize: '16px',
+        border: '1px solid #e5e7eb',
+        borderRadius: '4px',
+        marginRight: '12px',
+      },
+    }),
+    createElement(
+      'p',
+      {
+        style: {
+          marginTop: '12px',
+          fontSize: '18px',
+          color: name ? '#2563eb' : '#9ca3af',
+        },
+      },
+      name ? `Hello, ${name}!` : 'Start typing...'
+    )
+  )
+}
+
+// ─────────────────────────────────────────
+// root app - multiple stateful components
+// each has completely isolated state
+// ─────────────────────────────────────────
 const App = () =>
   createElement(
     'div',
-    { className: 'app', style: { fontFamily: 'sans-serif', padding: '24px' } },
-
-    // Using Header component
-    createElement(Header, null),
-
-    // Using Button component with props
+    {
+      style: {
+        fontFamily: 'sans-serif',
+        maxWidth: '480px',
+        margin: '40px auto',
+      },
+    },
     createElement(
-      'div',
-      { style: { marginTop: '24px' } },
-      createElement(
-        Button,
-        { color: '#2563eb', onClick: () => alert('Primary clicked! 🎉') },
-        'Primary Button'
-      ),
-      createElement(
-        Button,
-        { color: '#16a34a', onClick: () => alert('Success clicked! 🎉') },
-        'Success Button'
-      ),
-      createElement(
-        Button,
-        { color: '#dc2626', onClick: () => alert('Danger clicked! 🎉') },
-        'Danger Button'
-      )
+      'h1',
+      { style: { padding: '24px', borderBottom: '1px solid #e5e7eb' } },
+      'Mini React ⚛️ - useState'
     ),
-
-    // Using FeatureList component
-    createElement(FeatureList, null)
+    createElement(Counter, null),
+    createElement(Toggle, null),
+    createElement(NameInput, null)
   )
 
-// Render root App component
-// Notice: we pass App component itself, not App()
-// Our render() will CALL it internally
 const root = document.getElementById('root')!
 render(createElement(App, null), root)
